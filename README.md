@@ -9,9 +9,64 @@ RoadGuard simulates connected vehicles, ingests GPS and vehicle telemetry, detec
 ---
 
 ## System Architecture
+             ROADGUARD SYSTEM ARCHITECTURE
+             =============================
 
-![RoadGuard System Architecture](docs/roadguard-architecture.png)
+  VEHICLE INGESTION                 HTTP INGESTION
+  -----------------                 --------------
 
+  1,000 Simulated Vehicles          k6 Virtual Users
+          |                                |
+          | MQTT                           | HTTP
+          v                                v
+     Mosquitto                         Express API
+     MQTT Broker                    (Batch Validation)
+          |                                |
+          v                                |
+    MQTT Subscriber                       |
+          |                                |
+          +---------------+----------------+
+                          |
+                          v
+                   KafkaJS Producer
+                          |
+                          | Kafka Protocol
+                          v
+                     REDPANDA
+                (vehicle-telemetry topic)
+                          |
+                          v
+                   Kafka Consumer
+                  (Background Worker)
+                          |
+                          v
+                    SAFETY ENGINE
+                 -------------------
+                 Overspeed Detection
+                 Geofence Detection
+                    Risk Scoring
+                          |
+                 +--------+--------+
+                 |                 |
+                 v                 v
+             PostgreSQL          Redis
+            (History,           (Latest
+             Incidents,          Vehicle
+             Risk Scores)         State)
+
+
+             MONITORING & OBSERVABILITY
+              -------------------------
+
+                  Kafka Consumer
+                         |
+                         v
+                  Prometheus
+                  (Metrics)
+                         |
+                         v
+                     Grafana
+                   (Dashboard)
 ### Architecture Overview
 
 **1. Telemetry Ingestion**
